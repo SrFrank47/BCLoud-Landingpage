@@ -1,0 +1,103 @@
+/* Animaciones GSAP */
+
+/* Animación de aparición con desplazamiento desde abajo */
+.animate-fade-in {
+  opacity: 0;
+  transform: translateY(30px);
+  animation: fadeIn 0.8s ease-out forwards;
+}
+
+/* Animación de aparición con desplazamiento desde la izquierda */
+.animate-fade-left {
+  opacity: 0;
+  transform: translateX(-50px);
+  animation: fadeLeft 0.8s ease-out forwards;
+}
+
+/* Animación de aparición con desplazamiento desde la derecha */
+.animate-fade-right {
+  opacity: 0;
+  transform: translateX(50px);
+  animation: fadeRight 0.8s ease-out forwards;
+}
+
+/* Definición de animaciones */
+@keyframes fadeIn {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeLeft {
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fadeRight {
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Animaciones escalonadas para listas */
+.animate-stagger > * {
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+.animate-stagger > *:nth-child(1) {
+  animation: fadeIn 0.6s ease-out 0.1s forwards;
+}
+
+.animate-stagger > *:nth-child(2) {
+  animation: fadeIn 0.6s ease-out 0.2s forwards;
+}
+
+.animate-stagger > *:nth-child(3) {
+  animation: fadeIn 0.6s ease-out 0.3s forwards;
+}
+
+.animate-stagger > *:nth-child(4) {
+  animation: fadeIn 0.6s ease-out 0.4s forwards;
+}
+
+.animate-stagger > *:nth-child(5) {
+  animation: fadeIn 0.6s ease-out 0.5s forwards;
+}
+
+.animate-stagger > *:nth-child(6) {
+  animation: fadeIn 0.6s ease-out 0.6s forwards;
+}
+
+.animate-stagger > *:nth-child(7) {
+  animation: fadeIn 0.6s ease-out 0.7s forwards;
+}
+
+.animate-stagger > *:nth-child(8) {
+  animation: fadeIn 0.6s ease-out 0.8s forwards;
+}
+
+/* Desactivar animaciones en caso de preferencia de movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-fade-left,
+  .animate-fade-right,
+  .animate-stagger > * {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.reduce-motion .animate-fade-in,
+.reduce-motion .animate-fade-left,
+.reduce-motion .animate-fade-right,
+.reduce-motion .animate-stagger > * {
+  animation: none !important;
+  opacity: 1;
+  transform: none;
+}
