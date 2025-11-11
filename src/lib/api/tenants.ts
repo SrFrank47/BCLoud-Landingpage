@@ -3,7 +3,8 @@
  * Handles tenant creation and validation from landing page
  */
 
-import apiClient from "./client";
+import apiClient, { apiClientBase, API_BASE_URL } from "./client";
+import axios from "axios";
 
 // ============================================================================
 // Types
@@ -38,12 +39,13 @@ export interface CheckAvailabilityResponse {
 
 /**
  * Register a new tenant
+ * Usa ruta versionada: POST /v1/tenants/register
  */
 export const registerTenant = async (
   data: RegisterTenantRequest
 ): Promise<RegisterTenantResponse> => {
   const response = await apiClient.post<RegisterTenantResponse>(
-    "/v1/tenants/register",
+    "/tenants/register",
     data
   );
   return response.data;
@@ -51,11 +53,12 @@ export const registerTenant = async (
 
 /**
  * Check subdomain availability
+ * Usa ruta sin versionar: GET /tenants/check-subdomain/:subdomain
  */
 export const checkSubdomainAvailability = async (
   subdomain: string
 ): Promise<CheckAvailabilityResponse> => {
-  const response = await apiClient.get<CheckAvailabilityResponse>(
+  const response = await apiClientBase.get<CheckAvailabilityResponse>(
     `/tenants/check-subdomain/${encodeURIComponent(subdomain)}`
   );
   return response.data;
@@ -63,11 +66,12 @@ export const checkSubdomainAvailability = async (
 
 /**
  * Check email availability
+ * Usa ruta sin versionar: GET /tenants/check-email/:email
  */
 export const checkEmailAvailability = async (
   email: string
 ): Promise<CheckAvailabilityResponse> => {
-  const response = await apiClient.get<CheckAvailabilityResponse>(
+  const response = await apiClientBase.get<CheckAvailabilityResponse>(
     `/tenants/check-email/${encodeURIComponent(email)}`
   );
   return response.data;
@@ -75,11 +79,12 @@ export const checkEmailAvailability = async (
 
 /**
  * Check phone availability
+ * Usa ruta sin versionar: GET /tenants/check-phone/:phone
  */
 export const checkPhoneAvailability = async (
   phone: string
 ): Promise<CheckAvailabilityResponse> => {
-  const response = await apiClient.get<CheckAvailabilityResponse>(
+  const response = await apiClientBase.get<CheckAvailabilityResponse>(
     `/tenants/check-phone/${encodeURIComponent(phone)}`
   );
   return response.data;
@@ -87,11 +92,12 @@ export const checkPhoneAvailability = async (
 
 /**
  * Check business RUT availability
+ * Usa ruta sin versionar: GET /tenants/check-business-rut/:rut
  */
 export const checkBusinessRutAvailability = async (
   rut: string
 ): Promise<CheckAvailabilityResponse> => {
-  const response = await apiClient.get<CheckAvailabilityResponse>(
+  const response = await apiClientBase.get<CheckAvailabilityResponse>(
     `/tenants/check-business-rut/${encodeURIComponent(rut)}`
   );
   return response.data;
@@ -99,12 +105,13 @@ export const checkBusinessRutAvailability = async (
 
 /**
  * Resend activation email
+ * Usa ruta versionada: POST /v1/tenants/resend-activation
  */
 export const resendActivationEmail = async (
   email: string
 ): Promise<{ message: string }> => {
   const response = await apiClient.post<{ message: string }>(
-    "/v1/tenants/resend-activation",
+    "/tenants/resend-activation",
     {
       email,
     }
