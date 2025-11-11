@@ -3,8 +3,7 @@
  * Handles tenant creation and validation from landing page
  */
 
-import apiClient, { apiClientBase, API_BASE_URL } from "./client";
-import axios from "axios";
+import apiClient, { apiClientBase } from "./client";
 
 // ============================================================================
 // Types
