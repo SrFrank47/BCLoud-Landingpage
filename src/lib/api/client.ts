@@ -38,7 +38,9 @@ const apiClientBase: AxiosInstance = axios.create({
 /**
  * Request interceptor - logging en desarrollo
  */
-const requestInterceptor = (config: import('axios').InternalAxiosRequestConfig) => {
+const requestInterceptor = (
+  config: import("axios").InternalAxiosRequestConfig
+) => {
   if (process.env.NODE_ENV === "development") {
     console.log(
       `🚀 [API Request] ${config.method?.toUpperCase()} ${config.url}`,
@@ -54,12 +56,15 @@ const requestErrorInterceptor = (error: Error) => {
 };
 
 apiClient.interceptors.request.use(requestInterceptor, requestErrorInterceptor);
-apiClientBase.interceptors.request.use(requestInterceptor, requestErrorInterceptor);
+apiClientBase.interceptors.request.use(
+  requestInterceptor,
+  requestErrorInterceptor
+);
 
 /**
  * Response interceptor - manejo de errores
  */
-const responseInterceptor = (response: import('axios').AxiosResponse) => {
+const responseInterceptor = (response: import("axios").AxiosResponse) => {
   if (process.env.NODE_ENV === "development") {
     console.log(
       `✅ [API Response ${response.status}] ${response.config.url}`,
@@ -118,8 +123,14 @@ const responseErrorInterceptor = (error: AxiosError) => {
   return Promise.reject(formattedError);
 };
 
-apiClient.interceptors.response.use(responseInterceptor, responseErrorInterceptor);
-apiClientBase.interceptors.response.use(responseInterceptor, responseErrorInterceptor);
+apiClient.interceptors.response.use(
+  responseInterceptor,
+  responseErrorInterceptor
+);
+apiClientBase.interceptors.response.use(
+  responseInterceptor,
+  responseErrorInterceptor
+);
 
 export default apiClient;
 export { API_BASE_URL, API_VERSION, apiClientBase };
