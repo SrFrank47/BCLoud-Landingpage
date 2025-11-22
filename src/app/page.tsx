@@ -6,7 +6,6 @@ import TestimonialsAndSocialProof from "@/components/sections/TestimonialsAndSoc
 import Pricing from "@/components/sections/Pricing";
 import Integrations from "@/components/sections/Integrations";
 import FAQ from "@/components/sections/FAQ";
-import LeadForm from "@/components/sections/LeadForm";
 import Footer from "@/components/sections/Footer";
 import CookieBanner from "@/components/sections/CookieBanner";
 import ScrollToTop from "@/components/ui/ScrollToTop";
@@ -23,7 +22,6 @@ export default function Home() {
         <Pricing />
         <Integrations />
         <FAQ />
-        <LeadForm />
       </main>
       <Footer />
       <CookieBanner />

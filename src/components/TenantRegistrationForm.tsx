@@ -20,7 +20,20 @@ import {
   checkPhoneAvailability,
   type RegisterTenantRequest,
 } from "@/lib/api/tenants";
-import { Loader2, Check, X, Eye, EyeOff, CheckCircle } from "lucide-react";
+import {
+  Loader2,
+  Check,
+  X,
+  Eye,
+  EyeOff,
+  CheckCircle,
+  Store,
+  User,
+  Mail,
+  Phone,
+  Lock,
+  Shield,
+} from "lucide-react";
 import HCaptcha from "@hcaptcha/react-hcaptcha";
 
 // ============================================================================
@@ -161,12 +174,45 @@ export default function TenantRegistrationForm({
   }, []);
 
   const validateEmail = useCallback(async (value: string) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    // Validación más estricta de email
+    const emailRegex =
+      /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
 
-    if (!value || !emailRegex.test(value)) {
+    if (!value) {
       setValidations((prev) => ({
         ...prev,
         email: { status: "idle" },
+      }));
+      return;
+    }
+
+    // Validar formato básico primero
+    if (!emailRegex.test(value)) {
+      setValidations((prev) => ({
+        ...prev,
+        email: { status: "invalid", message: "Formato de email inválido" },
+      }));
+      return;
+    }
+
+    // Validar que no tenga espacios
+    if (value.includes(" ")) {
+      setValidations((prev) => ({
+        ...prev,
+        email: {
+          status: "invalid",
+          message: "El email no puede contener espacios",
+        },
+      }));
+      return;
+    }
+
+    // Validar que tenga un dominio válido
+    const parts = value.split("@");
+    if (parts.length !== 2 || !parts[1] || !parts[1].includes(".")) {
+      setValidations((prev) => ({
+        ...prev,
+        email: { status: "invalid", message: "Formato de email inválido" },
       }));
       return;
     }
@@ -197,9 +243,11 @@ export default function TenantRegistrationForm({
   }, []);
 
   const validatePhone = useCallback(async (value: string) => {
+    // Remover espacios para validación
+    const cleanValue = value.replace(/\s/g, "");
     const phoneRegex = /^\+56[0-9]{9}$/;
 
-    if (!value || !phoneRegex.test(value)) {
+    if (!value || !phoneRegex.test(cleanValue)) {
       setValidations((prev) => ({
         ...prev,
         phone: { status: "idle" },
@@ -213,7 +261,7 @@ export default function TenantRegistrationForm({
     }));
 
     try {
-      const result = await checkPhoneAvailability(value);
+      const result = await checkPhoneAvailability(cleanValue);
 
       setValidations((prev) => ({
         ...prev,
@@ -266,15 +314,72 @@ export default function TenantRegistrationForm({
     setDebounceTimers((prev) => ({ ...prev, email: timer }));
   };
 
+  // Función para formatear teléfono chileno
+  const formatChileanPhone = (value: string): string => {
+    // Solo permitir números
+    const numbers = value.replace(/\D/g, "");
+
+    // Si empieza con 56, mantenerlo
+    if (numbers.startsWith("56")) {
+      // Formato: +56 9 1234 5678
+      if (numbers.length <= 2) {
+        return `+${numbers}`;
+      } else if (numbers.length <= 3) {
+        return `+${numbers.slice(0, 2)} ${numbers.slice(2)}`;
+      } else if (numbers.length <= 4) {
+        return `+${numbers.slice(0, 2)} ${numbers.slice(2, 3)} ${numbers.slice(
+          3
+        )}`;
+      } else if (numbers.length <= 8) {
+        return `+${numbers.slice(0, 2)} ${numbers.slice(2, 3)} ${numbers.slice(
+          3,
+          7
+        )} ${numbers.slice(7)}`;
+      } else {
+        return `+${numbers.slice(0, 2)} ${numbers.slice(2, 3)} ${numbers.slice(
+          3,
+          7
+        )} ${numbers.slice(7, 11)}`;
+      }
+    } else if (numbers.startsWith("9")) {
+      // Si empieza con 9, agregar +56
+      if (numbers.length <= 1) {
+        return `+56 ${numbers}`;
+      } else if (numbers.length <= 5) {
+        return `+56 ${numbers.slice(0, 1)} ${numbers.slice(1)}`;
+      } else {
+        return `+56 ${numbers.slice(0, 1)} ${numbers.slice(
+          1,
+          5
+        )} ${numbers.slice(5, 9)}`;
+      }
+    } else if (numbers.length > 0) {
+      // Si no empieza con 56 ni 9, agregar +56 9
+      if (numbers.length <= 1) {
+        return `+56 9 ${numbers}`;
+      } else if (numbers.length <= 5) {
+        return `+56 9 ${numbers.slice(0, 4)} ${numbers.slice(4)}`;
+      } else {
+        return `+56 9 ${numbers.slice(0, 4)} ${numbers.slice(4, 8)}`;
+      }
+    }
+
+    return "";
+  };
+
   const handlePhoneChange = (value: string) => {
-    setFormData((prev) => ({ ...prev, phone: value }));
+    // Formatear automáticamente
+    const formatted = formatChileanPhone(value);
+    setFormData((prev) => ({ ...prev, phone: formatted }));
 
     if (debounceTimers.phone) {
       clearTimeout(debounceTimers.phone);
     }
 
     const timer = setTimeout(() => {
-      validatePhone(value);
+      // Validar sin espacios para la validación
+      const phoneForValidation = formatted.replace(/\s/g, "");
+      validatePhone(phoneForValidation);
     }, 800);
 
     setDebounceTimers((prev) => ({ ...prev, phone: timer }));
@@ -332,7 +437,9 @@ export default function TenantRegistrationForm({
         phone: formData.phone,
         storeName: formData.storeName,
         password: formData.password,
-        plan: selectedPlan,
+        // Todos los registros se crean con plan freemium
+        // El cambio de plan se hace desde el dashboard
+        plan: "freemium",
         captchaToken,
       };
 
@@ -407,298 +514,363 @@ export default function TenantRegistrationForm({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl max-h-[95vh] overflow-y-auto bg-white dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 shadow-2xl">
+      <DialogContent className="max-w-6xl w-[95vw] sm:w-full max-h-[95vh] overflow-y-auto bg-white dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 shadow-2xl">
         <DialogHeader className="space-y-3 pb-4 border-b border-gray-200 dark:border-gray-700">
-          <DialogTitle className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
-            Crear mi tienda en BCloud
-          </DialogTitle>
-          <DialogDescription className="text-base">
-            Plan seleccionado:{" "}
-            <span className="font-bold text-lg text-purple-600 dark:text-purple-400 capitalize">
-              {selectedPlan === "freemium"
-                ? "Gratis"
-                : selectedPlan === "pro"
-                ? "Pro ($29.990/mes)"
-                : "Business"}
-            </span>
-            {selectedPlan === "pro" && (
-              <span className="ml-2 text-sm text-green-600 dark:text-green-400 font-semibold">
-                ✨ 30 días de prueba gratis
-              </span>
-            )}
-          </DialogDescription>
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
+              <Store className="h-6 w-6 text-white" />
+            </div>
+            <div>
+              <DialogTitle className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
+                Crear mi tienda en BCloud
+              </DialogTitle>
+              <DialogDescription className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                Comienza tu camino hacia la digitalización
+              </DialogDescription>
+            </div>
+          </div>
+          <div className="bg-blue-50 dark:bg-blue-950/30 rounded-lg p-4 border border-blue-200 dark:border-blue-800">
+            <div className="flex items-start gap-3">
+              <div className="w-6 h-6 rounded-full bg-blue-500 dark:bg-blue-600 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <CheckCircle className="h-4 w-4 text-white" />
+              </div>
+              <div className="flex-1">
+                <p className="text-sm font-semibold text-blue-900 dark:text-blue-200 mb-1">
+                  Todos los registros comienzan con el plan{" "}
+                  <span className="text-purple-600 dark:text-purple-400">
+                    Freemium (Gratis)
+                  </span>
+                </p>
+                <p className="text-xs text-blue-700 dark:text-blue-300">
+                  Podrás cambiar a un plan superior desde el dashboard una vez
+                  que actives tu cuenta.
+                </p>
+                {selectedPlan !== "freemium" && (
+                  <p className="text-xs text-blue-600 dark:text-blue-400 font-medium mt-2">
+                    💡 Te interesa el plan{" "}
+                    {selectedPlan === "pro" ? "Pro" : "Business"}? Podrás
+                    actualizarlo después de activar tu cuenta.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-5 pt-4">
+        <form onSubmit={handleSubmit} className="space-y-5 pt-5">
           {/* Error Message */}
           {error && (
-            <div className="bg-red-50 border border-red-200 rounded-md p-3 text-sm text-red-600">
-              {error}
+            <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-lg p-4 text-sm text-red-600 dark:text-red-400 flex items-start gap-3">
+              <X className="h-5 w-5 flex-shrink-0 mt-0.5" />
+              <span>{error}</span>
             </div>
           )}
 
-          {/* Store Name */}
-          <div className="space-y-2">
-            <Label htmlFor="storeName">
-              Nombre de tu tienda <span className="text-red-500">*</span>
-            </Label>
-            <div className="relative">
-              <Input
-                id="storeName"
-                placeholder="Ej: Botillería Don Juan"
-                value={formData.storeName}
-                onChange={(e) => handleStoreNameChange(e.target.value)}
-                className="pr-10"
-              />
-              <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                {renderValidationIcon("storeName")}
-              </div>
-            </div>
-            {validations.storeName.message && (
-              <p
-                className={`text-sm ${
-                  validations.storeName.status === "valid"
-                    ? "text-green-600"
-                    : "text-red-600"
-                }`}
-              >
-                {validations.storeName.message}
-              </p>
-            )}
-          </div>
-
-          {/* Owner Name */}
-          <div className="space-y-2">
-            <Label htmlFor="name">
-              Tu nombre completo <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="name"
-              placeholder="Ej: Juan Pérez González"
-              value={formData.name}
-              onChange={(e) =>
-                setFormData({ ...formData, name: e.target.value })
-              }
-              minLength={3}
-            />
-          </div>
-
-          {/* Email */}
-          <div className="space-y-2">
-            <Label htmlFor="email">
-              Email <span className="text-red-500">*</span>
-            </Label>
-            <div className="relative">
-              <Input
-                id="email"
-                type="email"
-                placeholder="tu@email.com"
-                value={formData.email}
-                onChange={(e) => handleEmailChange(e.target.value)}
-                className="pr-10"
-              />
-              <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                {renderValidationIcon("email")}
-              </div>
-            </div>
-            {validations.email.message && (
-              <p
-                className={`text-sm ${
-                  validations.email.status === "valid"
-                    ? "text-green-600"
-                    : "text-red-600"
-                }`}
-              >
-                {validations.email.message}
-              </p>
-            )}
-          </div>
-
-          {/* Phone */}
-          <div className="space-y-2">
-            <Label htmlFor="phone">
-              Teléfono <span className="text-red-500">*</span>
-            </Label>
-            <div className="relative">
-              <Input
-                id="phone"
-                type="tel"
-                placeholder="+56912345678"
-                value={formData.phone}
-                onChange={(e) => handlePhoneChange(e.target.value)}
-                className="pr-10"
-              />
-              <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                {renderValidationIcon("phone")}
-              </div>
-            </div>
-            {validations.phone.message && (
-              <p
-                className={`text-sm ${
-                  validations.phone.status === "valid"
-                    ? "text-green-600"
-                    : "text-red-600"
-                }`}
-              >
-                {validations.phone.message}
-              </p>
-            )}
-            <p className="text-xs text-gray-500">Formato: +56912345678</p>
-          </div>
-
-          {/* Password */}
-          <div className="space-y-2">
-            <Label htmlFor="password">
-              Contraseña <span className="text-red-500">*</span>
-            </Label>
-            <div className="relative">
-              <Input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                placeholder="Ej: Botilleria2024!"
-                value={formData.password}
-                onChange={(e) =>
-                  setFormData({ ...formData, password: e.target.value })
-                }
-                className="pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-            {formData.password && (
-              <div className="space-y-1 text-xs">
-                <div className="flex items-center gap-2">
-                  {formData.password.length >= 8 ? (
-                    <Check className="h-3 w-3 text-green-600" />
-                  ) : (
-                    <X className="h-3 w-3 text-red-600" />
-                  )}
-                  <span
-                    className={
-                      formData.password.length >= 8
-                        ? "text-green-600"
-                        : "text-gray-500"
-                    }
-                  >
-                    Mínimo 8 caracteres
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {/[A-Z]/.test(formData.password) ? (
-                    <Check className="h-3 w-3 text-green-600" />
-                  ) : (
-                    <X className="h-3 w-3 text-red-600" />
-                  )}
-                  <span
-                    className={
-                      /[A-Z]/.test(formData.password)
-                        ? "text-green-600"
-                        : "text-gray-500"
-                    }
-                  >
-                    Al menos una mayúscula
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {/[a-z]/.test(formData.password) ? (
-                    <Check className="h-3 w-3 text-green-600" />
-                  ) : (
-                    <X className="h-3 w-3 text-red-600" />
-                  )}
-                  <span
-                    className={
-                      /[a-z]/.test(formData.password)
-                        ? "text-green-600"
-                        : "text-gray-500"
-                    }
-                  >
-                    Al menos una minúscula
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {/\d/.test(formData.password) ? (
-                    <Check className="h-3 w-3 text-green-600" />
-                  ) : (
-                    <X className="h-3 w-3 text-red-600" />
-                  )}
-                  <span
-                    className={
-                      /\d/.test(formData.password)
-                        ? "text-green-600"
-                        : "text-gray-500"
-                    }
-                  >
-                    Al menos un número
-                  </span>
+          {/* Grid de dos columnas para campos principales */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Store Name */}
+            <div className="space-y-2">
+              <Label htmlFor="storeName" className="flex items-center gap-2">
+                <Store className="h-4 w-4 text-gray-500" />
+                Nombre de tu tienda <span className="text-red-500">*</span>
+              </Label>
+              <div className="relative">
+                <Input
+                  id="storeName"
+                  placeholder="Ej: Botillería Don Juan"
+                  value={formData.storeName}
+                  onChange={(e) => handleStoreNameChange(e.target.value)}
+                  className="pr-10 h-11"
+                />
+                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                  {renderValidationIcon("storeName")}
                 </div>
               </div>
-            )}
-          </div>
-
-          {/* Confirm Password */}
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword">
-              Confirmar contraseña <span className="text-red-500">*</span>
-            </Label>
-            <div className="relative">
-              <Input
-                id="confirmPassword"
-                type={showConfirmPassword ? "text" : "password"}
-                placeholder="Repite tu contraseña"
-                value={formData.confirmPassword}
-                onChange={(e) =>
-                  setFormData({ ...formData, confirmPassword: e.target.value })
-                }
-                className="pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
-              >
-                {showConfirmPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-            {formData.confirmPassword &&
-              formData.password !== formData.confirmPassword && (
-                <p className="text-sm text-red-600">
-                  Las contraseñas no coinciden
+              {validations.storeName.message && (
+                <p
+                  className={`text-sm ${
+                    validations.storeName.status === "valid"
+                      ? "text-green-600 dark:text-green-400"
+                      : "text-red-600 dark:text-red-400"
+                  }`}
+                >
+                  {validations.storeName.message}
                 </p>
               )}
+            </div>
+
+            {/* Owner Name */}
+            <div className="space-y-2">
+              <Label htmlFor="name" className="flex items-center gap-2">
+                <User className="h-4 w-4 text-gray-500" />
+                Tu nombre completo <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="name"
+                placeholder="Ej: Juan Pérez González"
+                value={formData.name}
+                onChange={(e) =>
+                  setFormData({ ...formData, name: e.target.value })
+                }
+                minLength={3}
+                className="h-11"
+              />
+            </div>
+          </div>
+
+          {/* Grid de dos columnas para email y teléfono */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Email */}
+            <div className="space-y-2">
+              <Label htmlFor="email" className="flex items-center gap-2">
+                <Mail className="h-4 w-4 text-gray-500" />
+                Email <span className="text-red-500">*</span>
+              </Label>
+              <div className="relative">
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="tu@email.com"
+                  value={formData.email}
+                  onChange={(e) => handleEmailChange(e.target.value)}
+                  className="pr-10 h-11"
+                />
+                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                  {renderValidationIcon("email")}
+                </div>
+              </div>
+              {validations.email.message && (
+                <p
+                  className={`text-sm ${
+                    validations.email.status === "valid"
+                      ? "text-green-600 dark:text-green-400"
+                      : "text-red-600 dark:text-red-400"
+                  }`}
+                >
+                  {validations.email.message}
+                </p>
+              )}
+            </div>
+
+            {/* Phone */}
+            <div className="space-y-2">
+              <Label htmlFor="phone" className="flex items-center gap-2">
+                <Phone className="h-4 w-4 text-gray-500" />
+                Teléfono <span className="text-red-500">*</span>
+              </Label>
+              <div className="relative">
+                <Input
+                  id="phone"
+                  type="tel"
+                  placeholder="+56 9 1234 5678"
+                  value={formData.phone}
+                  onChange={(e) => handlePhoneChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    // Permitir solo números, backspace, delete, tab, arrow keys
+                    if (
+                      !/[0-9]/.test(e.key) &&
+                      ![
+                        "Backspace",
+                        "Delete",
+                        "Tab",
+                        "ArrowLeft",
+                        "ArrowRight",
+                        "ArrowUp",
+                        "ArrowDown",
+                      ].includes(e.key) &&
+                      !(e.ctrlKey || e.metaKey) // Permitir Ctrl/Cmd + A, C, V, etc.
+                    ) {
+                      e.preventDefault();
+                    }
+                  }}
+                  className="pr-10 h-11"
+                />
+                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                  {renderValidationIcon("phone")}
+                </div>
+              </div>
+              {validations.phone.message && (
+                <p
+                  className={`text-sm ${
+                    validations.phone.status === "valid"
+                      ? "text-green-600 dark:text-green-400"
+                      : "text-red-600 dark:text-red-400"
+                  }`}
+                >
+                  {validations.phone.message}
+                </p>
+              )}
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Formato: +56912345678
+              </p>
+            </div>
+          </div>
+
+          {/* Grid de dos columnas para contraseñas */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Password */}
+            <div className="space-y-2">
+              <Label htmlFor="password" className="flex items-center gap-2">
+                <Lock className="h-4 w-4 text-gray-500" />
+                Contraseña <span className="text-red-500">*</span>
+              </Label>
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Ej: Botilleria2024!"
+                  value={formData.password}
+                  onChange={(e) =>
+                    setFormData({ ...formData, password: e.target.value })
+                  }
+                  className="pr-10 h-11"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+              {formData.password && (
+                <div className="space-y-1 text-xs mt-2 bg-gray-50 dark:bg-gray-800/50 rounded-lg p-2.5">
+                  <div className="flex items-center gap-2">
+                    {formData.password.length >= 8 ? (
+                      <Check className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
+                    ) : (
+                      <X className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                    )}
+                    <span
+                      className={
+                        formData.password.length >= 8
+                          ? "text-green-600 dark:text-green-400"
+                          : "text-gray-500 dark:text-gray-400"
+                      }
+                    >
+                      Mínimo 8 caracteres
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {/[A-Z]/.test(formData.password) ? (
+                      <Check className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
+                    ) : (
+                      <X className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                    )}
+                    <span
+                      className={
+                        /[A-Z]/.test(formData.password)
+                          ? "text-green-600 dark:text-green-400"
+                          : "text-gray-500 dark:text-gray-400"
+                      }
+                    >
+                      Al menos una mayúscula
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {/[a-z]/.test(formData.password) ? (
+                      <Check className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
+                    ) : (
+                      <X className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                    )}
+                    <span
+                      className={
+                        /[a-z]/.test(formData.password)
+                          ? "text-green-600 dark:text-green-400"
+                          : "text-gray-500 dark:text-gray-400"
+                      }
+                    >
+                      Al menos una minúscula
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {/\d/.test(formData.password) ? (
+                      <Check className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
+                    ) : (
+                      <X className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                    )}
+                    <span
+                      className={
+                        /\d/.test(formData.password)
+                          ? "text-green-600 dark:text-green-400"
+                          : "text-gray-500 dark:text-gray-400"
+                      }
+                    >
+                      Al menos un número
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Confirm Password */}
+            <div className="space-y-2">
+              <Label
+                htmlFor="confirmPassword"
+                className="flex items-center gap-2"
+              >
+                <Shield className="h-4 w-4 text-gray-500" />
+                Confirmar contraseña <span className="text-red-500">*</span>
+              </Label>
+              <div className="relative">
+                <Input
+                  id="confirmPassword"
+                  type={showConfirmPassword ? "text" : "password"}
+                  placeholder="Repite tu contraseña"
+                  value={formData.confirmPassword}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      confirmPassword: e.target.value,
+                    })
+                  }
+                  className="pr-10 h-11"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+              {formData.confirmPassword &&
+                formData.password !== formData.confirmPassword && (
+                  <p className="text-sm text-red-600 dark:text-red-400">
+                    Las contraseñas no coinciden
+                  </p>
+                )}
+            </div>
           </div>
 
           {/* Terms and Conditions */}
-          <div className="flex items-start space-x-2">
+          <div className="flex items-start space-x-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
             <Checkbox
               id="terms"
               checked={formData.acceptTerms}
               onCheckedChange={(checked) =>
                 setFormData({ ...formData, acceptTerms: checked === true })
               }
+              className="mt-0.5"
             />
             <Label
               htmlFor="terms"
-              className="text-sm leading-tight cursor-pointer"
+              className="text-sm leading-relaxed cursor-pointer flex-1"
             >
               Acepto los{" "}
               <a
                 href="/terminos"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-blue-600 hover:underline"
+                className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
               >
                 términos y condiciones
               </a>{" "}
@@ -707,7 +879,7 @@ export default function TenantRegistrationForm({
                 href="/privacidad"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-blue-600 hover:underline"
+                className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
               >
                 política de privacidad
               </a>
@@ -715,7 +887,7 @@ export default function TenantRegistrationForm({
           </div>
 
           {/* hCaptcha */}
-          <div className="mt-4 flex justify-center">
+          <div className="flex justify-center bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
             <HCaptcha
               ref={captchaRef}
               sitekey={
@@ -728,29 +900,33 @@ export default function TenantRegistrationForm({
           </div>
 
           {/* Submit Button */}
-          <Button
-            type="submit"
-            className="w-full"
-            disabled={!canSubmit() || isSubmitting || isSuccess}
-          >
-            {isSuccess ? (
-              <>
-                <CheckCircle className="mr-2 h-4 w-4" />
-                ¡Registro exitoso!
-              </>
-            ) : isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Creando cuenta...
-              </>
-            ) : (
-              "Crear mi tienda gratis"
-            )}
-          </Button>
-
-          <p className="text-xs text-center text-gray-500">
-            Al registrarte, recibirás un email de confirmación
-          </p>
+          <div className="space-y-3">
+            <Button
+              type="submit"
+              className="w-full h-12 text-base font-semibold bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white shadow-lg hover:shadow-xl transition-all"
+              disabled={!canSubmit() || isSubmitting || isSuccess}
+            >
+              {isSuccess ? (
+                <>
+                  <CheckCircle className="mr-2 h-5 w-5" />
+                  ¡Registro exitoso!
+                </>
+              ) : isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  Creando cuenta...
+                </>
+              ) : (
+                <>
+                  <Store className="mr-2 h-5 w-5" />
+                  Crear mi tienda gratis
+                </>
+              )}
+            </Button>
+            <p className="text-xs text-center text-gray-500 dark:text-gray-400">
+              Al registrarte, recibirás un email de confirmación
+            </p>
+          </div>
         </form>
       </DialogContent>
     </Dialog>

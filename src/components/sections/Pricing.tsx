@@ -143,140 +143,192 @@ export default function Pricing() {
         </div>
 
         {/* Pricing cards */}
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 lg:gap-8">
-          {plans.map((plan) => {
+        <div className="grid grid-cols-1 gap-6 lg:gap-6 lg:grid-cols-3 items-stretch">
+          {plans.map((plan, index) => {
             const Icon = plan.icon;
+            const isPro = plan.popular;
             return (
-              <Card
+              <div
                 key={plan.id}
-                className={`plan-card animate-fade-in relative overflow-hidden transition-all duration-300 hover:shadow-2xl ${
-                  plan.popular
-                    ? "ring-2 ring-green-500 shadow-xl scale-105 lg:scale-110"
-                    : "shadow-lg hover:shadow-xl"
+                className={`relative flex flex-col ${
+                  isPro ? "lg:scale-105 z-10" : ""
                 }`}
               >
-                {plan.popular && (
-                  <div className="absolute top-0 right-0 bg-green-500 text-white px-4 py-1 text-sm font-semibold rounded-bl-lg">
-                    Más popular
+                {/* Badge destacado para Pro */}
+                {isPro && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-20">
+                    <div className="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-4 py-1.5 rounded-full text-xs font-semibold shadow-md flex items-center gap-1.5">
+                      <Star className="h-3.5 w-3.5 fill-current" />
+                      <span>El más recomendado</span>
+                    </div>
                   </div>
                 )}
 
-                <CardHeader className="text-center pb-8">
-                  <div
-                    className={`inline-flex w-16 h-16 items-center justify-center rounded-2xl ${getIconColorClasses(
-                      plan.color
-                    )} mx-auto mb-4`}
+                <Card
+                  className={`plan-card animate-fade-in relative overflow-hidden transition-all duration-300 flex flex-col h-full ${
+                    isPro
+                      ? "ring-2 ring-green-500 dark:ring-green-400 shadow-xl border-2 border-green-500 dark:border-green-400"
+                      : "shadow-lg hover:shadow-xl border border-gray-200 dark:border-gray-700"
+                  }`}
+                >
+                  <CardHeader
+                    className={`text-center ${isPro ? "pt-6" : "pb-6"}`}
                   >
-                    <Icon className="h-8 w-8" aria-hidden="true" />
-                  </div>
-
-                  <CardTitle className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                    {plan.name}
-                  </CardTitle>
-
-                  <div className="mt-4">
-                    <span className="text-4xl font-extrabold text-gray-900 dark:text-gray-100">
-                      {plan.price === 0 ? "Gratis" : formatCurrency(plan.price)}
-                    </span>
-                    {plan.price > 0 && (
-                      <span className="text-lg text-gray-600">
-                        /{plan.period}
-                      </span>
-                    )}
-                  </div>
-
-                  <CardDescription className="mt-4 text-gray-600 dark:text-gray-300 leading-relaxed">
-                    {plan.description}
-                  </CardDescription>
-                </CardHeader>
-
-                <CardContent className="px-6 pb-8">
-                  {/* Botones especiales para plan Pro */}
-                  {plan.id === "pro" ? (
-                    <div className="space-y-3 mb-8">
-                      {/* Botón principal: Comenzar */}
-                      <Button
-                        size="lg"
-                        className="w-full bg-green-600 hover:bg-green-700 text-white font-bold shadow-lg hover:shadow-xl transform hover:scale-105 transition-all"
-                        onClick={() => handlePlanSelect("pro")}
-                      >
-                        Comenzar ahora
-                      </Button>
-                      {/* Botón secundario: Prueba gratis */}
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="w-full border-green-600 text-green-600 hover:bg-green-50 dark:border-green-500 dark:text-green-400 dark:hover:bg-green-950/30"
-                        onClick={() => handlePlanSelect("pro")}
-                      >
-                        Probar 30 días gratis
-                      </Button>
-                    </div>
-                  ) : (
-                    /* Botón único para otros planes */
-                    <Button
-                      size="lg"
-                      className={`w-full mb-8 ${getButtonColorClasses(
-                        plan.color,
-                        plan.popular
-                      )}`}
-                      onClick={() => {
-                        if (plan.id === "business") {
-                          window.location.href = "#contacto";
-                        } else {
-                          handlePlanSelect(plan.id as "freemium" | "pro");
-                        }
-                      }}
+                    {/* Icono */}
+                    <div
+                      className={`inline-flex w-16 h-16 items-center justify-center rounded-2xl ${
+                        isPro
+                          ? "bg-gradient-to-br from-green-500 to-emerald-600 text-white shadow-md"
+                          : getIconColorClasses(plan.color)
+                      } mx-auto mb-4 transition-transform hover:scale-105`}
                     >
-                      {plan.cta}
-                    </Button>
-                  )}
-
-                  <div className="space-y-4">
-                    <div>
-                      <h4 className="font-semibold text-gray-900 dark:text-white mb-3">
-                        Incluye:
-                      </h4>
-                      <ul className="space-y-3">
-                        {plan.features.map((feature) => (
-                          <li key={feature} className="flex items-start gap-3">
-                            <Check
-                              className="h-5 w-5 text-green-500 dark:text-green-400 flex-shrink-0 mt-0.5"
-                              aria-hidden="true"
-                            />
-                            <span className="text-sm text-gray-700 dark:text-gray-300">
-                              {feature}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
+                      <Icon className="h-8 w-8" aria-hidden="true" />
                     </div>
 
-                    {plan.limitations.length > 0 && (
-                      <div className="pt-4 border-t border-gray-100 dark:border-gray-700">
-                        <h4 className="font-semibold text-gray-700 dark:text-gray-400 mb-3 text-sm">
-                          Limitaciones:
+                    {/* Nombre del plan */}
+                    <CardTitle
+                      className={`text-2xl font-bold mb-2 ${
+                        isPro
+                          ? "text-green-700 dark:text-green-400"
+                          : "text-gray-900 dark:text-gray-100"
+                      }`}
+                    >
+                      {plan.name}
+                    </CardTitle>
+
+                    {/* Precio */}
+                    <div className="mt-4 mb-3">
+                      <div className="flex items-baseline justify-center gap-2">
+                        <span
+                          className={`text-4xl font-extrabold ${
+                            isPro
+                              ? "text-green-600 dark:text-green-400"
+                              : "text-gray-900 dark:text-gray-100"
+                          }`}
+                        >
+                          {plan.price === 0
+                            ? "Gratis"
+                            : formatCurrency(plan.price)}
+                        </span>
+                        {plan.price > 0 && (
+                          <span className="text-lg text-gray-600 dark:text-gray-400">
+                            /{plan.period}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Descripción */}
+                    <CardDescription className="mt-3 text-gray-600 dark:text-gray-300 leading-relaxed">
+                      {plan.description}
+                    </CardDescription>
+                  </CardHeader>
+
+                  <CardContent className="px-6 pb-6 flex-1 flex flex-col">
+                    <div className="space-y-4 flex-1">
+                      {/* Features */}
+                      <div>
+                        <h4 className="font-semibold text-gray-900 dark:text-white mb-3 text-sm">
+                          Incluye:
                         </h4>
-                        <ul className="space-y-2">
-                          {plan.limitations.map((limitation) => (
+                        <ul className="space-y-2.5">
+                          {plan.features.map((feature) => (
                             <li
-                              key={limitation}
+                              key={feature}
                               className="flex items-start gap-3"
                             >
-                              <div className="w-2 h-2 bg-gray-400 dark:bg-gray-500 rounded-full flex-shrink-0 mt-2" />
-                              <span className="text-sm text-gray-600 dark:text-gray-400">
-                                {limitation}
+                              <Check
+                                className={`h-5 w-5 text-green-500 dark:text-green-400 flex-shrink-0 mt-0.5 ${
+                                  isPro ? "stroke-[2.5]" : ""
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <span className="text-sm text-gray-700 dark:text-gray-300">
+                                {feature}
                               </span>
                             </li>
                           ))}
                         </ul>
                       </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+
+                      {/* Limitaciones */}
+                      {plan.limitations.length > 0 && (
+                        <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
+                          <h4 className="font-semibold text-gray-700 dark:text-gray-400 mb-3 text-sm">
+                            Limitaciones:
+                          </h4>
+                          <ul className="space-y-2">
+                            {plan.limitations.map((limitation) => (
+                              <li
+                                key={limitation}
+                                className="flex items-start gap-3"
+                              >
+                                <div className="w-1.5 h-1.5 bg-gray-400 dark:bg-gray-500 rounded-full flex-shrink-0 mt-2" />
+                                <span className="text-sm text-gray-600 dark:text-gray-400">
+                                  {limitation}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* Badge de valor para Pro */}
+                      {isPro && (
+                        <div className="mt-4 pt-4 border-t border-green-200 dark:border-green-800">
+                          <div className="bg-green-50 dark:bg-green-950/30 rounded-lg p-3 text-center">
+                            <p className="text-xs font-semibold text-green-700 dark:text-green-400">
+                              💡 Mejor relación precio/valor
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             );
           })}
+        </div>
+
+        {/* Info sobre planes */}
+        <div className="mt-12 text-center">
+          <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-6 max-w-3xl mx-auto border border-slate-200 dark:border-slate-700">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              <strong className="text-slate-900 dark:text-slate-100">
+                Nota:
+              </strong>{" "}
+              Todos los registros comienzan con el plan{" "}
+              <strong>Freemium (Gratis)</strong>. Podrás cambiar a un plan
+              superior desde el dashboard después de activar tu cuenta.
+            </p>
+          </div>
+        </div>
+
+        {/* Botón principal para crear cuenta */}
+        <div className="mt-12 text-center">
+          <div className="bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-700 dark:to-purple-700 rounded-2xl p-8 max-w-2xl mx-auto shadow-2xl">
+            <h3 className="text-2xl font-bold text-white mb-4">
+              ¿Listo para comenzar?
+            </h3>
+            <p className="text-blue-100 dark:text-blue-200 mb-6">
+              Crea tu cuenta gratis y empieza a digitalizar tu botillería hoy
+              mismo. Sin tarjeta de crédito, sin compromiso.
+            </p>
+            <Button
+              size="lg"
+              className="bg-white text-blue-600 hover:bg-blue-50 dark:bg-white dark:text-blue-600 dark:hover:bg-blue-50 font-bold text-lg px-8 py-6 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all"
+              onClick={() => {
+                setSelectedPlan("freemium");
+                setIsFormOpen(true);
+              }}
+            >
+              Crear mi tienda gratis
+            </Button>
+            <p className="text-xs text-blue-100 dark:text-blue-200 mt-4">
+              Al registrarte, recibirás un email de confirmación
+            </p>
+          </div>
         </div>
 
         {/* Additional info */}
