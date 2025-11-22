@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Check, Star, Zap, Building2, Crown } from "lucide-react";
 import { formatCurrency, generateStructuredData } from "@/lib/utils";
+import { getCanonicalUrl } from "@/lib/seo";
 import SafeDiv from "@/components/ui/SafeDiv";
 import { useScrollTrigger } from "@/hooks/useScrollTrigger";
 import TenantRegistrationForm from "@/components/TenantRegistrationForm";
@@ -90,11 +91,6 @@ export default function Pricing() {
     "freemium" | "pro" | "business"
   >("freemium");
 
-  const handlePlanSelect = (planId: "freemium" | "pro" | "business") => {
-    setSelectedPlan(planId);
-    setIsFormOpen(true);
-  };
-
   const getIconColorClasses = (color: string) => {
     const colors = {
       blue: "bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400",
@@ -102,21 +98,6 @@ export default function Pricing() {
         "bg-green-100 dark:bg-green-900/40 text-green-600 dark:text-green-400",
       purple:
         "bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400",
-    };
-    return colors[color as keyof typeof colors] || colors.blue;
-  };
-
-  const getButtonColorClasses = (color: string, popular: boolean) => {
-    if (popular) {
-      return "bg-green-600 dark:bg-green-700 hover:bg-green-700 dark:hover:bg-green-600 text-white shadow-lg hover:shadow-xl";
-    }
-
-    const colors = {
-      blue: "bg-blue-600 dark:bg-blue-700 hover:bg-blue-700 dark:hover:bg-blue-600 text-white",
-      green:
-        "bg-green-600 dark:bg-green-700 hover:bg-green-700 dark:hover:bg-green-600 text-white",
-      purple:
-        "bg-purple-600 dark:bg-purple-700 hover:bg-purple-700 dark:hover:bg-purple-600 text-white",
     };
     return colors[color as keyof typeof colors] || colors.blue;
   };
@@ -133,7 +114,7 @@ export default function Pricing() {
       priceCurrency: "CLP",
       priceValidUntil: "2025-12-31",
       availability: "https://schema.org/InStock",
-      url: "https://bcloud.shop",
+      url: getCanonicalUrl(),
       description: plan.description,
       eligibleRegion: {
         "@type": "Country",
@@ -172,7 +153,7 @@ export default function Pricing() {
 
           {/* Pricing cards */}
           <div className="grid grid-cols-1 gap-6 lg:gap-6 lg:grid-cols-3 items-stretch">
-            {plans.map((plan, index) => {
+            {plans.map((plan) => {
               const Icon = plan.icon;
               const isPro = plan.popular;
               return (
