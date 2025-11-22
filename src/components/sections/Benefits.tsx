@@ -77,7 +77,7 @@ const benefits = [
   },
   {
     id: "mobile",
-    title: "App Móvil para Dueños",
+    title: "Administración en tu Bolsillo",
     description:
       "Gestiona tu tienda desde cualquier lugar. Notificaciones en tiempo real.",
     icon: Smartphone,

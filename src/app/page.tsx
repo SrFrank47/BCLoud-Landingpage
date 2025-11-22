@@ -14,7 +14,7 @@ export default function Home() {
   return (
     <>
       <Header />
-      <main>
+      <main role="main">
         <Hero />
         <Benefits />
         <HowItWorks />

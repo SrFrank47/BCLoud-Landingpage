@@ -14,6 +14,19 @@ const document = (() => {
 export const metadata: Metadata = {
   title: document.title,
   description: document.summary,
+  alternates: {
+    canonical: "/terminos",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+  openGraph: {
+    title: `${document.title} | BCLoud`,
+    description: document.summary,
+    type: "article",
+    url: "/terminos",
+  },
 };
 
 export default function TermsPage() {

@@ -40,7 +40,13 @@ export function formatCurrency(amount: number): string {
 }
 
 export function generateStructuredData(
-  type: "Organization" | "SoftwareApplication" | "FAQPage",
+  type:
+    | "Organization"
+    | "SoftwareApplication"
+    | "FAQPage"
+    | "Product"
+    | "Service"
+    | "BreadcrumbList",
   data: Record<string, unknown>
 ) {
   const baseData = {
