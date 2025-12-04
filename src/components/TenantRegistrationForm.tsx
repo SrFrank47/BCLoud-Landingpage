@@ -314,72 +314,38 @@ export default function TenantRegistrationForm({
     setDebounceTimers((prev) => ({ ...prev, email: timer }));
   };
 
-  // Función para formatear teléfono chileno
-  const formatChileanPhone = (value: string): string => {
-    // Solo permitir números
-    const numbers = value.replace(/\D/g, "");
+  // Función para formatear solo los números del teléfono (sin prefijo)
+  const formatPhoneNumber = (value: string): string => {
+    // Solo permitir números y limitar a 8 dígitos (después del +569)
+    const numbers = value.replace(/\D/g, "").slice(0, 8);
+    return numbers;
+  };
 
-    // Si empieza con 56, mantenerlo
-    if (numbers.startsWith("56")) {
-      // Formato: +56 9 1234 5678
-      if (numbers.length <= 2) {
-        return `+${numbers}`;
-      } else if (numbers.length <= 3) {
-        return `+${numbers.slice(0, 2)} ${numbers.slice(2)}`;
-      } else if (numbers.length <= 4) {
-        return `+${numbers.slice(0, 2)} ${numbers.slice(2, 3)} ${numbers.slice(
-          3
-        )}`;
-      } else if (numbers.length <= 8) {
-        return `+${numbers.slice(0, 2)} ${numbers.slice(2, 3)} ${numbers.slice(
-          3,
-          7
-        )} ${numbers.slice(7)}`;
-      } else {
-        return `+${numbers.slice(0, 2)} ${numbers.slice(2, 3)} ${numbers.slice(
-          3,
-          7
-        )} ${numbers.slice(7, 11)}`;
-      }
-    } else if (numbers.startsWith("9")) {
-      // Si empieza con 9, agregar +56
-      if (numbers.length <= 1) {
-        return `+56 ${numbers}`;
-      } else if (numbers.length <= 5) {
-        return `+56 ${numbers.slice(0, 1)} ${numbers.slice(1)}`;
-      } else {
-        return `+56 ${numbers.slice(0, 1)} ${numbers.slice(
-          1,
-          5
-        )} ${numbers.slice(5, 9)}`;
-      }
-    } else if (numbers.length > 0) {
-      // Si no empieza con 56 ni 9, agregar +56 9
-      if (numbers.length <= 1) {
-        return `+56 9 ${numbers}`;
-      } else if (numbers.length <= 5) {
-        return `+56 9 ${numbers.slice(0, 4)} ${numbers.slice(4)}`;
-      } else {
-        return `+56 9 ${numbers.slice(0, 4)} ${numbers.slice(4, 8)}`;
-      }
+  // Función para formatear visualmente el número (con espacios)
+  const formatPhoneDisplay = (numbers: string): string => {
+    if (numbers.length === 0) return "";
+    if (numbers.length <= 4) {
+      return numbers;
     }
-
-    return "";
+    return `${numbers.slice(0, 4)} ${numbers.slice(4)}`;
   };
 
   const handlePhoneChange = (value: string) => {
-    // Formatear automáticamente
-    const formatted = formatChileanPhone(value);
-    setFormData((prev) => ({ ...prev, phone: formatted }));
+    // Solo formatear los números (sin el prefijo +569)
+    const numbers = formatPhoneNumber(value);
+
+    // Construir el teléfono completo con prefijo fijo para guardar
+    const fullPhone = `+569${numbers}`;
+
+    setFormData((prev) => ({ ...prev, phone: fullPhone }));
 
     if (debounceTimers.phone) {
       clearTimeout(debounceTimers.phone);
     }
 
     const timer = setTimeout(() => {
-      // Validar sin espacios para la validación
-      const phoneForValidation = formatted.replace(/\s/g, "");
-      validatePhone(phoneForValidation);
+      // Validar el teléfono completo
+      validatePhone(fullPhone);
     }, 800);
 
     setDebounceTimers((prev) => ({ ...prev, phone: timer }));
@@ -658,18 +624,28 @@ export default function TenantRegistrationForm({
                 <Phone className="h-4 w-4 text-gray-500" />
                 Teléfono <span className="text-red-500">*</span>
               </Label>
-              <div className="relative">
-                <Input
-                  id="phone"
-                  type="tel"
-                  placeholder="+56 9 1234 5678"
-                  value={formData.phone}
-                  onChange={(e) => handlePhoneChange(e.target.value)}
-                  onKeyDown={(e) => {
-                    // Permitir solo números, backspace, delete, tab, arrow keys
-                    if (
-                      !/[0-9]/.test(e.key) &&
-                      ![
+              <div className="relative flex items-center">
+                {/* Prefijo fijo */}
+                <div className="flex items-center h-11 px-3 bg-gray-100 dark:bg-gray-800 border border-r-0 border-gray-300 dark:border-gray-600 rounded-l-md text-gray-700 dark:text-gray-300 font-medium select-none">
+                  +569
+                </div>
+                {/* Input solo para números */}
+                <div className="relative flex-1">
+                  <Input
+                    id="phone"
+                    type="tel"
+                    placeholder="1234 5678"
+                    value={formatPhoneDisplay(
+                      formData.phone.replace(/^\+569/, "")
+                    )}
+                    onChange={(e) => {
+                      // Remover espacios del valor ingresado antes de procesarlo
+                      const cleanValue = e.target.value.replace(/\s/g, "");
+                      handlePhoneChange(cleanValue);
+                    }}
+                    onKeyDown={(e) => {
+                      // Permitir solo números, backspace, delete, tab, arrow keys, y comandos de edición
+                      const allowedKeys = [
                         "Backspace",
                         "Delete",
                         "Tab",
@@ -677,16 +653,29 @@ export default function TenantRegistrationForm({
                         "ArrowRight",
                         "ArrowUp",
                         "ArrowDown",
-                      ].includes(e.key) &&
-                      !(e.ctrlKey || e.metaKey) // Permitir Ctrl/Cmd + A, C, V, etc.
-                    ) {
-                      e.preventDefault();
-                    }
-                  }}
-                  className="pr-10 h-11"
-                />
-                <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                  {renderValidationIcon("phone")}
+                        "Home",
+                        "End",
+                      ];
+
+                      // Permitir Ctrl/Cmd + A, C, V, X, etc.
+                      if (e.ctrlKey || e.metaKey) {
+                        return; // Permitir todos los comandos con Ctrl/Cmd
+                      }
+
+                      // Permitir números y teclas permitidas
+                      if (
+                        !/[0-9]/.test(e.key) &&
+                        !allowedKeys.includes(e.key)
+                      ) {
+                        e.preventDefault();
+                      }
+                    }}
+                    className="rounded-l-none pr-10 h-11"
+                    maxLength={9} // 8 dígitos + 1 espacio
+                  />
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                    {renderValidationIcon("phone")}
+                  </div>
                 </div>
               </div>
               {validations.phone.message && (
@@ -701,7 +690,7 @@ export default function TenantRegistrationForm({
                 </p>
               )}
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                Formato: +56912345678
+                Ingresa solo los 8 dígitos de tu número
               </p>
             </div>
           </div>
