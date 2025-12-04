@@ -1,8 +1,6 @@
 import { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bcloud.shop";
-
   return {
     name: "BCLoud - Digitaliza tu botillería en minutos",
     short_name: "BCLoud",
